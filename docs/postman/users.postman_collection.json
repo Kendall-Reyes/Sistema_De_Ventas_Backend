@@ -1,0 +1,560 @@
+{
+  "info": {
+    "name": "Sistema de Ventas - Users",
+    "description": "Collection for the public POST /users endpoint. Prerequisites: the API must be running at `baseUrl` and the database schema must already be migrated. Successful scenarios use a timestamped email so they can be re-run without conflicts. The duplicate-email scenario seeds its own user through a pre-request script.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "01 - Create user (success)",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Timestamped, mixed-case email so the request also proves normalization.",
+              "const email = 'Postman.User.' + Date.now() + '@Correo.COM';",
+              "pm.collectionVariables.set('successEmail', email);"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 201', function () {",
+              "  pm.response.to.have.status(201);",
+              "});",
+              "",
+              "const body = pm.response.json();",
+              "",
+              "pm.test('Returns only public user fields', function () {",
+              "  pm.expect(body).to.have.all.keys('id', 'email', 'firstName', 'lastName', 'phone', 'createdAt');",
+              "});",
+              "",
+              "pm.test('Normalizes the email to lowercase', function () {",
+              "  pm.expect(body.email).to.eql(pm.collectionVariables.get('successEmail').toLowerCase());",
+              "});",
+              "",
+              "pm.test('Never returns credentials', function () {",
+              "  pm.expect(body).to.not.have.property('password');",
+              "  pm.expect(body).to.not.have.property('passwordHash');",
+              "  pm.expect(JSON.stringify(body)).to.not.include('Password1234');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{successEmail}}\",\n  \"firstName\": \"Ana\",\n  \"lastName\": \"Gomez\",\n  \"phone\": \"+50688888888\",\n  \"password\": \"Password1234\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/users",
+          "host": ["{{baseUrl}}"],
+          "path": ["users"]
+        },
+        "description": "Creates a user with a phone number. Expects 201 Created and only public fields."
+      }
+    },
+    {
+      "name": "02 - Create user without email",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 400', function () {",
+              "  pm.response.to.have.status(400);",
+              "});",
+              "",
+              "pm.test('Reports the missing email', function () {",
+              "  const body = pm.response.json();",
+              "  pm.expect(body.message).to.be.an('array').that.is.not.empty;",
+              "  pm.expect(JSON.stringify(body.message)).to.include('email');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"firstName\": \"Ana\",\n  \"lastName\": \"Gomez\",\n  \"password\": \"Password1234\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/users",
+          "host": ["{{baseUrl}}"],
+          "path": ["users"]
+        }
+      }
+    },
+    {
+      "name": "03 - Create user without firstName",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 400', function () {",
+              "  pm.response.to.have.status(400);",
+              "});",
+              "",
+              "pm.test('Reports the missing first name', function () {",
+              "  const body = pm.response.json();",
+              "  pm.expect(body.message).to.be.an('array').that.is.not.empty;",
+              "  pm.expect(JSON.stringify(body.message)).to.include('firstName');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"postman.no.firstname@correo.com\",\n  \"lastName\": \"Gomez\",\n  \"password\": \"Password1234\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/users",
+          "host": ["{{baseUrl}}"],
+          "path": ["users"]
+        }
+      }
+    },
+    {
+      "name": "04 - Create user without lastName",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 400', function () {",
+              "  pm.response.to.have.status(400);",
+              "});",
+              "",
+              "pm.test('Reports the missing last name', function () {",
+              "  const body = pm.response.json();",
+              "  pm.expect(body.message).to.be.an('array').that.is.not.empty;",
+              "  pm.expect(JSON.stringify(body.message)).to.include('lastName');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"postman.no.lastname@correo.com\",\n  \"firstName\": \"Ana\",\n  \"password\": \"Password1234\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/users",
+          "host": ["{{baseUrl}}"],
+          "path": ["users"]
+        }
+      }
+    },
+    {
+      "name": "05 - Create user without password",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 400', function () {",
+              "  pm.response.to.have.status(400);",
+              "});",
+              "",
+              "pm.test('Reports the missing password', function () {",
+              "  const body = pm.response.json();",
+              "  pm.expect(body.message).to.be.an('array').that.is.not.empty;",
+              "  pm.expect(JSON.stringify(body.message)).to.include('password');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"postman.no.password@correo.com\",\n  \"firstName\": \"Ana\",\n  \"lastName\": \"Gomez\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/users",
+          "host": ["{{baseUrl}}"],
+          "path": ["users"]
+        }
+      }
+    },
+    {
+      "name": "06 - Create user with invalid email",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 400', function () {",
+              "  pm.response.to.have.status(400);",
+              "});",
+              "",
+              "pm.test('Reports the invalid email', function () {",
+              "  const body = pm.response.json();",
+              "  pm.expect(body.message).to.be.an('array').that.is.not.empty;",
+              "  pm.expect(JSON.stringify(body.message)).to.include('email');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"not-an-email\",\n  \"firstName\": \"Ana\",\n  \"lastName\": \"Gomez\",\n  \"password\": \"Password1234\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/users",
+          "host": ["{{baseUrl}}"],
+          "path": ["users"]
+        }
+      }
+    },
+    {
+      "name": "07 - Create user with short password",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 400', function () {",
+              "  pm.response.to.have.status(400);",
+              "});",
+              "",
+              "pm.test('Explains the password policy violation', function () {",
+              "  const body = pm.response.json();",
+              "  pm.expect(body.message).to.be.an('array').that.is.not.empty;",
+              "  pm.expect(JSON.stringify(body.message)).to.include('at least 8 characters');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"postman.short.password@correo.com\",\n  \"firstName\": \"Ana\",\n  \"lastName\": \"Gomez\",\n  \"password\": \"Abc123\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/users",
+          "host": ["{{baseUrl}}"],
+          "path": ["users"]
+        }
+      }
+    },
+    {
+      "name": "08 - Create user without uppercase",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 400', function () {",
+              "  pm.response.to.have.status(400);",
+              "});",
+              "",
+              "pm.test('Explains the password policy violation', function () {",
+              "  const body = pm.response.json();",
+              "  pm.expect(body.message).to.be.an('array').that.is.not.empty;",
+              "  pm.expect(JSON.stringify(body.message)).to.include('uppercase');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"postman.no.uppercase@correo.com\",\n  \"firstName\": \"Ana\",\n  \"lastName\": \"Gomez\",\n  \"password\": \"password1234\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/users",
+          "host": ["{{baseUrl}}"],
+          "path": ["users"]
+        }
+      }
+    },
+    {
+      "name": "09 - Create user without lowercase",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 400', function () {",
+              "  pm.response.to.have.status(400);",
+              "});",
+              "",
+              "pm.test('Explains the password policy violation', function () {",
+              "  const body = pm.response.json();",
+              "  pm.expect(body.message).to.be.an('array').that.is.not.empty;",
+              "  pm.expect(JSON.stringify(body.message)).to.include('lowercase');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"postman.no.lowercase@correo.com\",\n  \"firstName\": \"Ana\",\n  \"lastName\": \"Gomez\",\n  \"password\": \"PASSWORD1234\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/users",
+          "host": ["{{baseUrl}}"],
+          "path": ["users"]
+        }
+      }
+    },
+    {
+      "name": "10 - Create user with fewer than four digits",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 400', function () {",
+              "  pm.response.to.have.status(400);",
+              "});",
+              "",
+              "pm.test('Explains the password policy violation', function () {",
+              "  const body = pm.response.json();",
+              "  pm.expect(body.message).to.be.an('array').that.is.not.empty;",
+              "  pm.expect(JSON.stringify(body.message)).to.include('4 digits');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"postman.few.digits@correo.com\",\n  \"firstName\": \"Ana\",\n  \"lastName\": \"Gomez\",\n  \"password\": \"Password123\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/users",
+          "host": ["{{baseUrl}}"],
+          "path": ["users"]
+        }
+      }
+    },
+    {
+      "name": "11 - Create duplicate user",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Seed the user once; later runs already have it and the request below",
+              "// must still receive 409 Conflict.",
+              "const duplicateEmail = 'postman.duplicate@correo.com';",
+              "pm.collectionVariables.set('duplicateEmail', duplicateEmail);",
+              "",
+              "pm.sendRequest({",
+              "  url: pm.collectionVariables.get('baseUrl') + '/users',",
+              "  method: 'POST',",
+              "  header: { 'Content-Type': 'application/json' },",
+              "  body: {",
+              "    mode: 'raw',",
+              "    raw: JSON.stringify({",
+              "      email: duplicateEmail,",
+              "      firstName: 'Duplicado',",
+              "      lastName: 'Prueba',",
+              "      password: 'Password1234'",
+              "    })",
+              "  }",
+              "}, function () {",
+              "  // The seed result is intentionally ignored: 201 on the first run and",
+              "  // 409 afterwards both leave the user in place.",
+              "});"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 409', function () {",
+              "  pm.response.to.have.status(409);",
+              "});",
+              "",
+              "pm.test('Explains the duplicated email', function () {",
+              "  pm.expect(pm.response.json().message).to.include('already exists');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{duplicateEmail}}\",\n  \"firstName\": \"Duplicado\",\n  \"lastName\": \"Prueba\",\n  \"password\": \"Password1234\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/users",
+          "host": ["{{baseUrl}}"],
+          "path": ["users"]
+        }
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000"
+    }
+  ]
+}
